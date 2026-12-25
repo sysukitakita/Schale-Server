@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BA Server - Admin Panel</title>
+<style>
+:root {
+  --bg: #0f1923;
+  --bg2: #1a2733;
+  --bg3: #243447;
+  --accent: #2ec4f6;
+  --accent2: #0ea5e9;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --danger: #ef4444;
+  --success: #22c55e;
+  --warn: #f59e0b;
+  --border: #334155;
+  --radius: 8px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+/* Header */
+.header { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 12px 24px; display: flex; align-items: center; gap: 20px; }
+.header h1 { font-size: 18px; color: var(--accent); white-space: nowrap; }
+.uid-select { background: var(--bg3); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; font-size: 14px; min-width: 280px; }
+.uid-select:focus { outline: none; border-color: var(--accent); }
+
+/* Tabs */
+.tabs { display: flex; background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 24px; }
+.tab { padding: 12px 24px; cursor: pointer; color: var(--text2); font-size: 14px; border-bottom: 2px solid transparent; transition: all 0.2s; }
+.tab:hover { color: var(--text); background: var(--bg3); }
+.tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Main Content */
+.content { padding: 24px; max-width: 1200px; margin: 0 auto; }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* Form Elements */
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.form-group { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.form-group label { display: block; font-size: 12px; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+.form-group input, .form-group select {
+  width: 100%; background: var(--bg3); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 10px 12px; font-size: 14px;
+}
+.form-group input:focus, .form-group select:focus { outline: none; border-color: var(--accent); }
+
+/* Buttons */
+.btn {
+  padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer;
+  font-size: 13px; font-weight: 600; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--accent2); color: #fff; }
+.btn-primary:hover { background: var(--accent); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { opacity: 0.9; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-success:hover { opacity: 0.9; }
+.btn-warn { background: var(--warn); color: #000; }
+.btn-warn:hover { opacity: 0.9; }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+
+.btn-row { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+/* Table / List */
+.list-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; gap: 12px; flex-wrap: wrap;
+}
+.search-box {
+  background: var(--bg3); color: var(--text); border: 1px solid var(--border);
+  border-radius: 6px; padding: 8px 12px; font-size: 14px; width: 300px;
+}
+.search-box:focus { outline: none; border-color: var(--accent); }
+
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th {
+  text-align: left; padding: 10px 12px; background: var(--bg3); color: var(--text2);
+  font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--border); position: sticky; top: 0;
+}
+.data-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.data-table tr:hover td { background: rgba(46, 196, 246, 0.05); }
+.data-table .owned { color: var(--success); }
+.data-table .not-owned { color: var(--text2); }
+
+.table-container { max-height: 65vh; overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+
+/* Inline Edit */
+.inline-input {
+  background: var(--bg3); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 4px 8px; width: 70px; font-size: 13px; text-align: center;
+}
+.inline-input:focus { outline: none; border-color: var(--accent); }
+
+/* Toggle */
+.toggle { cursor: pointer; user-select: none; }
+.toggle .dot {
+  display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--border); vertical-align: middle; margin-right: 4px; transition: background 0.2s;
+}
+.toggle.on .dot { background: var(--success); }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 24px; right: 24px; background: var(--bg3); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 20px;
+  font-size: 14px; z-index: 1000; opacity: 0; transform: translateY(10px);
+  transition: all 0.3s; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { border-color: var(--success); }
+.toast.error { border-color: var(--danger); }
+
+/* Raid Config Card */
+.config-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 500px; }
+.config-card h3 { font-size: 16px; margin-bottom: 16px; color: var(--accent); }
+.config-info { font-size: 13px; color: var(--text2); margin-top: 12px; line-height: 1.6; }
+.config-info code { background: var(--bg3); padding: 2px 6px; border-radius: 4px; color: var(--text); }
+
+/* Loading */
+.loading { text-align: center; padding: 40px; color: var(--text2); }
+
+/* Pagination info */
+.list-info { font-size: 12px; color: var(--text2); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>BA Server Admin</h1>
+  <select class="uid-select" id="uidSelect" onchange="onUidChange()">
+    <option value="">-- アカウントを選択 --</option>
+  </select>
+</div>
+
+<div class="tabs" id="tabBar">
+  <div class="tab active" data-tab="basic">基本</div>
+  <div class="tab" data-tab="characters">生徒</div>
+  <div class="tab" data-tab="items">アイテム</div>
+  <div class="tab" data-tab="eliminate_raid">大決戦</div>
+  <div class="tab" data-tab="raid">総力戦</div>
+</div>
+
+<div class="content">
+  <!-- 基本 -->
+  <div class="panel active" id="panel-basic">
+    <div id="basicNoUid" class="loading">アカウントを選択してください</div>
+    <div id="basicForm" style="display:none">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>ニックネーム</label>
+          <input type="text" id="fNickname">
+        </div>
+        <div class="form-group">
+          <label>レベル</label>
+          <input type="number" id="fLevel" min="1">
+        </div>
+        <div class="form-group">
+          <label>青輝石</label>
+          <input type="number" id="fGem" min="0">
+        </div>
+        <div class="form-group">
+          <label>AP</label>
+          <input type="number" id="fAp" min="0">
+        </div>
+        <div class="form-group">
+          <label>クレジット</label>
+          <input type="number" id="fGold" min="0">
+        </div>
+        <div class="form-group">
+          <label>呼び出しポイント</label>
+          <input type="number" id="fRecruitCoin" min="0">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveBasic()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 生徒 -->
+  <div class="panel" id="panel-characters">
+    <div id="charNoUid" class="loading">アカウントを選択してください</div>
+    <div id="charContent" style="display:none">
+      <div class="list-header">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" class="search-box" id="charSearch" placeholder="UniqueID で検索..." oninput="filterChars()">
+          <span class="list-info" id="charCount"></span>
+        </div>
+        <div class="btn-row" style="margin:0">
+          <button class="btn btn-success btn-sm" onclick="charBulk('add_all')">全員追加 (星5)</button>
+          <button class="btn btn-warn btn-sm" onclick="charBulk('max_all')">全員MAX</button>
+          <button class="btn btn-danger btn-sm" onclick="if(confirm('本当に全削除しますか？'))charBulk('remove_all')">全員削除</button>
+          <button class="btn btn-primary btn-sm" onclick="memLobbyBulk('add_all')">メモロビ全解放</button>
+          <button class="btn btn-danger btn-sm" onclick="memLobbyBulk('remove_all')">メモロビ全削除</button>
+          <span class="list-info" id="memLobbyCount"></span>
+        </div>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead><tr>
+            <th>UniqueID</th><th>保有</th><th>星</th><th>レベル</th><th>絆ランク</th><th>操作</th>
+          </tr></thead>
+          <tbody id="charTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- アイテム -->
+  <div class="panel" id="panel-items">
+    <div id="itemNoUid" class="loading">アカウントを選択してください</div>
+    <div id="itemContent" style="display:none">
+      <div class="list-header">
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="text" class="search-box" id="itemSearch" placeholder="UniqueID で検索..." oninput="filterItems()">
+          <span class="list-info" id="itemCount"></span>
+        </div>
+        <div class="btn-row" style="margin:0">
+          <button class="btn btn-success btn-sm" onclick="itemBulk('add_all')">全追加 (9999)</button>
+          <button class="btn btn-danger btn-sm" onclick="if(confirm('本当に全削除しますか？'))itemBulk('remove_all')">全削除</button>
+        </div>
+      </div>
+      <div class="table-container">
+        <table class="data-table">
+          <thead><tr>
+            <th>UniqueID</th><th>保有</th><th>個数</th><th>操作</th>
+          </tr></thead>
+          <tbody id="itemTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 大決戦 -->
+  <div class="panel" id="panel-eliminate_raid">
+    <div class="config-card" id="eraidCard">
+      <h3>大決戦 ボス設定</h3>
+      <div class="form-group" style="background:none;border:none;padding:0;margin-bottom:12px">
+        <label>ボスを選択</label>
+        <select id="eraidBoss" class="uid-select" style="min-width:auto;width:100%"></select>
+      </div>
+      <button class="btn btn-primary" onclick="saveERaid()">設定を反映</button>
+      <div class="config-info" id="eraidInfo"></div>
+    </div>
+  </div>
+
+  <!-- 総力戦 -->
+  <div class="panel" id="panel-raid">
+    <div class="config-card" id="raidCard">
+      <h3>総力戦 ボス設定</h3>
+      <div class="form-group" style="background:none;border:none;padding:0;margin-bottom:12px">
+        <label>ボスを選択</label>
+        <select id="raidBoss" class="uid-select" style="min-width:auto;width:100%"></select>
+      </div>
+      <button class="btn btn-primary" onclick="saveRaid()">設定を反映</button>
+      <div class="config-info" id="raidInfo"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ───────────────────────────────────
+let selectedUid = null;
+let charData = [];
+let memLobbies = new Set();
+let itemData = [];
+
+// ─── Helpers ─────────────────────────────────
+async function api(url, opts) {
+  const r = await fetch(url, opts);
+  return r.json();
+}
+function post(url, body) {
+  return api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+function toast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.className = 'toast', 2000);
+}
+function $(id) { return document.getElementById(id); }
+
+// ─── Tab Switching ───────────────────────────
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    $('panel-' + tab.dataset.tab).classList.add('active');
+    loadTabData(tab.dataset.tab);
+  });
+});
+
+function loadTabData(tab) {
+  if (tab === 'basic' && selectedUid) loadBasic();
+  if (tab === 'characters' && selectedUid) loadCharacters();
+  if (tab === 'items' && selectedUid) loadItems();
+  if (tab === 'eliminate_raid') loadERaid();
+  if (tab === 'raid') loadRaid();
+}
+
+// ─── Account Selection ──────────────────────
+async function loadAccounts() {
+  const accounts = await api('/admin/api/accounts');
+  const sel = $('uidSelect');
+  sel.innerHTML = '<option value="">-- アカウントを選択 --</option>';
+  accounts.forEach(a => {
+    const opt = document.createElement('option');
+    opt.value = a.uid;
+    opt.textContent = `UID:${a.uid} - ${a.nickname} (Lv.${a.level})`;
+    sel.appendChild(opt);
+  });
+}
+
+function onUidChange() {
+  const v = $('uidSelect').value;
+  selectedUid = v ? parseInt(v) : null;
+
+  // Show/hide no-uid messages
+  ['basic', 'char', 'item'].forEach(prefix => {
+    const noUid = $(prefix + 'NoUid');
+    const content = $(prefix + 'Form') || $(prefix + 'Content');
+    if (noUid) noUid.style.display = selectedUid ? 'none' : 'block';
+    if (content) content.style.display = selectedUid ? '' : 'none';
+  });
+
+  if (selectedUid) {
+    const activeTab = document.querySelector('.tab.active').dataset.tab;
+    loadTabData(activeTab);
+  }
+}
+
+// ─── Basic Tab ───────────────────────────────
+async function loadBasic() {
+  if (!selectedUid) return;
+  const d = await api(`/admin/api/account/${selectedUid}`);
+  $('fNickname').value = d.nickname;
+  $('fLevel').value = d.level;
+  $('fGem').value = d.gem;
+  $('fAp').value = d.ap;
+  $('fGold').value = d.gold;
+  $('fRecruitCoin').value = d.recruit_coin;
+}
+
+async function saveBasic() {
+  if (!selectedUid) return;
+  await post(`/admin/api/account/${selectedUid}`, {
+    nickname: $('fNickname').value,
+    level: parseInt($('fLevel').value),
+    gem: parseInt($('fGem').value),
+    ap: parseInt($('fAp').value),
+    gold: parseInt($('fGold').value),
+    recruit_coin: parseInt($('fRecruitCoin').value),
+  });
+  toast('基本情報を保存しました');
+  loadAccounts(); // dropdown更新
+}
+
+// ─── Characters Tab ──────────────────────────
+async function loadCharacters() {
+  if (!selectedUid) return;
+  const d = await api(`/admin/api/characters/${selectedUid}`);
+  charData = d.characters;
+  memLobbies = new Set(d.memory_lobbies);
+  $('memLobbyCount').textContent = `メモロビ: ${memLobbies.size} 件保有`;
+  renderChars();
+}
+
+function filterChars() {
+  renderChars();
+}
+
+function renderChars() {
+  const q = $('charSearch').value.trim();
+  let list = charData;
+  if (q) list = list.filter(c => String(c.unique_id).includes(q));
+
+  const owned = list.filter(c => c.owned).length;
+  $('charCount').textContent = `${owned}/${list.length} 保有`;
+
+  const tbody = $('charTable');
+  tbody.innerHTML = list.map(c => {
+    return `<tr>
+      <td>${c.unique_id}</td>
+      <td class="${c.owned ? 'owned' : 'not-owned'}">${c.owned ? 'YES' : 'NO'}</td>
+      <td>${c.owned ? `<input class="inline-input" type="number" value="${c.star}" min="1" max="5"
+        onchange="updateChar(${c.unique_id},{star:+this.value})">` : '-'}</td>
+      <td>${c.owned ? `<input class="inline-input" type="number" value="${c.level}" min="1"
+        onchange="updateChar(${c.unique_id},{level:+this.value})">` : '-'}</td>
+      <td>${c.owned ? `<input class="inline-input" type="number" value="${c.favor}" min="1"
+        onchange="updateChar(${c.unique_id},{favor:+this.value})">` : '-'}</td>
+      <td>${c.owned
+        ? `<button class="btn btn-danger btn-sm" onclick="updateChar(${c.unique_id},{owned:false})">削除</button>`
+        : `<button class="btn btn-success btn-sm" onclick="updateChar(${c.unique_id},{owned:true,star:5})">追加</button>`
+      }</td>
+    </tr>`;
+  }).join('');
+}
+
+async function updateChar(uniqueId, data) {
+  await post(`/admin/api/character/${selectedUid}/${uniqueId}`, data);
+  toast('更新しました');
+  loadCharacters();
+}
+
+async function charBulk(action) {
+  await post(`/admin/api/characters/${selectedUid}/bulk`, { action });
+  toast('一括操作完了');
+  loadCharacters();
+}
+
+async function toggleMemLobby(uniqueId, owned) {
+  await post(`/admin/api/memory_lobby/${selectedUid}`, { unique_id: uniqueId, owned });
+  if (owned) memLobbies.add(uniqueId); else memLobbies.delete(uniqueId);
+  renderChars();
+}
+
+async function memLobbyBulk(action) {
+  await post(`/admin/api/memory_lobby/${selectedUid}/bulk`, { action });
+  toast('メモリアルロビー一括操作完了');
+  loadCharacters();
+}
+
+// ─── Items Tab ───────────────────────────────
+async function loadItems() {
+  if (!selectedUid) return;
+  itemData = await api(`/admin/api/items/${selectedUid}`);
+  renderItems();
+}
+
+function filterItems() {
+  renderItems();
+}
+
+function renderItems() {
+  const q = $('itemSearch').value.trim();
+  let list = itemData;
+  if (q) list = list.filter(i => String(i.unique_id).includes(q));
+
+  const owned = list.filter(i => i.owned).length;
+  $('itemCount').textContent = `${owned}/${list.length} 保有`;
+
+  const tbody = $('itemTable');
+  tbody.innerHTML = list.map(i => `<tr>
+    <td>${i.unique_id}</td>
+    <td class="${i.owned ? 'owned' : 'not-owned'}">${i.owned ? 'YES' : 'NO'}</td>
+    <td>${i.owned ? `<input class="inline-input" type="number" value="${i.count}" min="0"
+      onchange="updateItem(${i.unique_id},{count:+this.value})">` : '-'}</td>
+    <td>${i.owned
+      ? `<button class="btn btn-danger btn-sm" onclick="updateItem(${i.unique_id},{owned:false})">削除</button>`
+      : `<button class="btn btn-success btn-sm" onclick="updateItem(${i.unique_id},{count:9999})">追加</button>`
+    }</td>
+  </tr>`).join('');
+}
+
+async function updateItem(uniqueId, data) {
+  await post(`/admin/api/item/${selectedUid}/${uniqueId}`, data);
+  toast('更新しました');
+  loadItems();
+}
+
+async function itemBulk(action) {
+  await post(`/admin/api/items/${selectedUid}/bulk`, { action });
+  toast('一括操作完了');
+  loadItems();
+}
+
+// ─── Eliminate Raid Tab ──────────────────────
+async function loadERaid() {
+  const d = await api('/admin/api/eliminate_raid');
+  const sel = $('eraidBoss');
+  sel.innerHTML = '';
+  d.boss_names.forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    sel.appendChild(opt);
+  });
+
+  // 現在のボスを選択状態に
+  const current = (d.config.boss_groups || [])[0] || '';
+  for (let i = 0; i < sel.options.length; i++) {
+    if (current.includes(sel.options[i].value.replace(/_HeavyArmor|_Unarmed|_LightArmor/g, ''))) {
+      // ボス名のベースで一致を探す
+      const base = sel.options[i].value;
+      if (current.includes(base.replace(/_HeavyArmor|_Unarmed|_LightArmor/g, ''))) {
+        sel.selectedIndex = i;
+        break;
+      }
+    }
+  }
+
+  $('eraidInfo').innerHTML = `現在: <code>SeasonID: ${d.config.season_id}</code><br>` +
+    `ボスグループ:<br>` + (d.config.boss_groups || []).map(g => `  <code>${g}</code>`).join('<br>');
+}
+
+async function saveERaid() {
+  const r = await post('/admin/api/eliminate_raid', { boss_name: $('eraidBoss').value });
+  toast('大決戦ボスを設定しました');
+  loadERaid();
+}
+
+// ─── Raid Tab ────────────────────────────────
+async function loadRaid() {
+  const d = await api('/admin/api/raid');
+  const sel = $('raidBoss');
+  sel.innerHTML = '';
+  d.boss_names.forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name;
+    if (name === d.config.boss_group) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  $('raidInfo').innerHTML = `現在: <code>SeasonID: ${d.config.season_id}</code><br>` +
+    `ボスグループ: <code>${d.config.boss_group}</code><br>` +
+    `RaidUniqueId: <code>${d.config.raid_unique_id}</code>`;
+}
+
+async function saveRaid() {
+  const r = await post('/admin/api/raid', { boss_name: $('raidBoss').value });
+  toast('総力戦ボスを設定しました');
+  loadRaid();
+}
+
+// ─── Init ────────────────────────────────────
+loadAccounts();
+loadERaid();
+loadRaid();
+</script>
+</body>
+</html>

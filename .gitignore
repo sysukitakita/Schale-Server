@@ -1,0 +1,29 @@
+# Ignore Debug
+ba_debug/
+.cache/
+
+# Ignore Claude
+.claude/
+.mcp.json
+
+# Ignore Logs
+output.logs
+requests.har
+
+# Ignore Keys
+*.pem
+
+# Ignore PyCache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Ignore DB
+*.db
+
+# Ignore Table
+ba_server/hexa_map/
+ba_server/data/
+eliminate_raid_config.json
+raid_config.json
